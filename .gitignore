@@ -1,0 +1,17 @@
+# Publish only the project sources, notebooks and reproducibility files.
+/*
+!/.gitignore
+!/.python-version
+!/README.md
+!/pyproject.toml
+!/uv.lock
+!/notebooks/
+/notebooks/*
+!/notebooks/*.ipynb
+!/src/
+!/src/**
+
+# Generated files inside allowed directories.
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/

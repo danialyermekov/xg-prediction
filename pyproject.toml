@@ -1,0 +1,25 @@
+[project]
+name = "xg-prediction"
+version = "0.1.0"
+description = "Shot-time expected goals modeling with Wyscout events and temporal CatBoost validation"
+readme = "README.md"
+authors = [
+    { name = "danial639", email = "danialrmkv@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "catboost>=1.2.10",
+    "ipykernel>=7.4.0",
+    "marimo>=0.25.1",
+    "mlflow>=3.17.1",
+    "pandas>=3.0.6",
+    "pyarrow>=25.0.1",
+    "scikit-learn>=1.9.1",
+]
+
+[project.scripts]
+xg-prediction = "xg_prediction:main"
+
+[build-system]
+requires = ["uv_build>=0.12.12,<0.13.0"]
+build-backend = "uv_build"
