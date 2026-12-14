@@ -38,24 +38,32 @@ def evaluate_catboost_with_mlflow(
 
     def log_fold(model: CatBoostClassifier, row: dict) -> None:
         fold = int(row["val_block"])
-        mlflow.log_metrics({
-            f"fold_{fold}_{key}": float(value)
-            for key, value in row.items()
-            if isinstance(value, (int, float, np.number)) and np.isfinite(value)
-        })
+        mlflow.log_metrics(
+            {
+                f"fold_{fold}_{key}": float(value)
+                for key, value in row.items()
+                if isinstance(value, (int, float, np.number)) and np.isfinite(value)
+            }
+        )
         mlflow.catboost.log_model(model, name=f"fold_{fold}_model")
 
     try:
         with mlflow.start_run(run_name=run_name) as run:
-            mlflow.log_params({
-                **params,
-                "features": json.dumps(features),
-                "cat_features": json.dumps(cat_features),
-                "target": target,
-                "cv_scheme": "0->1; 0+1->2; 0+1+2->3",
-            })
-            mlflow.set_tags({"evaluation": "development_cv", "holdout_evaluated": "false"})
-            mlflow.log_dict({"features": features, "cat_features": cat_features}, "features.json")
+            mlflow.log_params(
+                {
+                    **params,
+                    "features": json.dumps(features),
+                    "cat_features": json.dumps(cat_features),
+                    "target": target,
+                    "cv_scheme": "0->1; 0+1->2; 0+1+2->3",
+                }
+            )
+            mlflow.set_tags(
+                {"evaluation": "development_cv", "holdout_evaluated": "false"}
+            )
+            mlflow.log_dict(
+                {"features": features, "cat_features": cat_features}, "features.json"
+            )
             results = evaluate_catboost(
                 df=df,
                 features=features,
@@ -64,20 +72,28 @@ def evaluate_catboost_with_mlflow(
                 model_params=model_params,
                 on_fold_end=log_fold,
             )
-            for label, prefix in [("=== CV MEAN ===", "cv_mean"), ("=== CV STD ===", "cv_std")]:
+            for label, prefix in [
+                ("=== CV MEAN ===", "cv_mean"),
+                ("=== CV STD ===", "cv_std"),
+            ]:
                 summary = results.loc[results["fold"].eq(label)].iloc[0]
-                mlflow.log_metrics({
-                    f"{prefix}_{key}": float(value)
-                    for key, value in summary.items()
-                    if isinstance(value, (int, float, np.number)) and np.isfinite(value)
-                })
+                mlflow.log_metrics(
+                    {
+                        f"{prefix}_{key}": float(value)
+                        for key, value in summary.items()
+                        if isinstance(value, (int, float, np.number))
+                        and np.isfinite(value)
+                    }
+                )
             mean = results.loc[results["fold"].eq("=== CV MEAN ===")].iloc[0]
             # Имена без префикса показывают среднее CV в стандартных колонках UI.
-            mlflow.log_metrics({
-                key: float(value)
-                for key, value in mean.items()
-                if isinstance(value, (int, float, np.number)) and np.isfinite(value)
-            })
+            mlflow.log_metrics(
+                {
+                    key: float(value)
+                    for key, value in mean.items()
+                    if isinstance(value, (int, float, np.number)) and np.isfinite(value)
+                }
+            )
             mlflow.log_text(results.to_csv(index=False), "cv_results.csv")
             print(f"MLflow run: {run.info.run_id}")
             return results
