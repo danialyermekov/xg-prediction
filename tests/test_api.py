@@ -59,17 +59,24 @@ def test_predict_valid(
             id="penalty_and_freekick",
         ),
         pytest.param({**BASE_SHOT, "extra_field": "not_allowed"}, id="extra_field"),
-        pytest.param(
-            {k: v for k, v in BASE_SHOT.items() if k != "x"}, id="missing_x_field"
-        ),
-        pytest.param(
-            {k: v for k, v in BASE_SHOT.items() if k != "body_part"},
-            id="missing_body_part_field",
-        ),
     ],
 )
 def test_predict_validation_error(client: TestClient, payload: dict[str, Any]) -> None:
     response = client.post("/predict", json=payload)
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize("missing_field", ["x", "body_part"])
+def test_predict_missing_field(
+    client: TestClient,
+    make_shot: Callable[..., dict[str, Any]],
+    missing_field: str,
+) -> None:
+    shot = make_shot()
+    del shot[missing_field]
+
+    response = client.post("/predict", json=shot)
+
     assert response.status_code == 422
 
 
