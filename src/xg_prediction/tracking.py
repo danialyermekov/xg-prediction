@@ -1,6 +1,8 @@
 """MLflow tracking for the existing temporal CatBoost evaluation."""
 
 import json
+from collections.abc import Mapping
+from typing import Any
 
 import mlflow
 import mlflow.catboost
@@ -23,7 +25,7 @@ def evaluate_catboost_with_mlflow(
     cat_features: list[str],
     run_name: str,
     target: str = TARGET_COL,
-    model_params: dict | None = None,
+    model_params: Mapping[str, Any] | None = None,
     tracking_uri: str = MLFLOW_TRACKING_URI,
     experiment_name: str = MLFLOW_EXPERIMENT_NAME,
 ) -> pd.DataFrame:
@@ -36,7 +38,7 @@ def evaluate_catboost_with_mlflow(
     # CatBoost не поддерживает autolog: его модели и метрики пишем явно.
     mlflow.autolog(log_models=False, log_datasets=False, exclusive=True)
 
-    def log_fold(model: CatBoostClassifier, row: dict) -> None:
+    def log_fold(model: CatBoostClassifier, row: dict[str, Any]) -> None:
         fold = int(row["val_block"])
         mlflow.log_metrics(
             {
@@ -89,7 +91,7 @@ def evaluate_catboost_with_mlflow(
             # Имена без префикса показывают среднее CV в стандартных колонках UI.
             mlflow.log_metrics(
                 {
-                    key: float(value)
+                    str(key): float(value)
                     for key, value in mean.items()
                     if isinstance(value, (int, float, np.number)) and np.isfinite(value)
                 }

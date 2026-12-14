@@ -1,6 +1,7 @@
 """Temporal cross-validation for shot-level CatBoost models."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -20,8 +21,8 @@ def evaluate_catboost(
     features: list[str],
     cat_features: list[str],
     target: str = TARGET_COL,
-    model_params: dict | None = None,
-    on_fold_end: Callable[[CatBoostClassifier, dict], None] | None = None,
+    model_params: Mapping[str, Any] | None = None,
+    on_fold_end: Callable[[CatBoostClassifier, dict[str, Any]], None] | None = None,
 ) -> pd.DataFrame:
     """Три expanding-window фолда, среднее и SD; без оценки блока 4.
 

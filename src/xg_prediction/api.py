@@ -19,7 +19,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 def get_predictor(request: Request) -> XGPredictor:
-    predictor = getattr(request.app.state, "predictor", None)
+    predictor: XGPredictor | None = getattr(request.app.state, "predictor", None)
     if predictor is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
