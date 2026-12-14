@@ -10,6 +10,8 @@
 !/notebooks/*.ipynb
 !/src/
 !/src/**
+!/tests/
+!/tests/**
 
 # Generated files inside allowed directories.
 __pycache__/

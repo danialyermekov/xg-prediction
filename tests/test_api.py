@@ -1,0 +1,93 @@
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from xg_prediction.api import app
+
+BASE_SHOT: dict[str, Any] = {
+    "x": 85.0,
+    "y": 50.0,
+    "body_part": "right_foot",
+    "is_penalty": 0,
+    "is_free_kick": 0,
+}
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({}, id="default_shot"),
+        pytest.param({"x": 0.0, "y": 0.0}, id="min_coordinates"),
+        pytest.param({"x": 100.0, "y": 100.0}, id="max_coordinates"),
+        pytest.param({"body_part": "left_foot"}, id="left_foot"),
+        pytest.param({"body_part": "head_body"}, id="head_body"),
+        pytest.param({"body_part": "other"}, id="other_body_part"),
+        pytest.param({"is_penalty": 1, "is_free_kick": 0}, id="penalty_shot"),
+        pytest.param({"is_penalty": 0, "is_free_kick": 1}, id="freekick_shot"),
+    ],
+)
+def test_predict_valid(client: TestClient, overrides: dict[str, Any]) -> None:
+    shot = {**BASE_SHOT, **overrides}
+    response = client.post("/predict", json=shot)
+    assert response.status_code == 200
+    data = response.json()
+    assert "xg" in data
+    assert isinstance(data["xg"], float)
+    assert 0.0 <= data["xg"] <= 1.0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param({**BASE_SHOT, "x": -1.0}, id="x_below_min"),
+        pytest.param({**BASE_SHOT, "x": 101.0}, id="x_above_max"),
+        pytest.param({**BASE_SHOT, "y": -1.0}, id="y_below_min"),
+        pytest.param({**BASE_SHOT, "y": 101.0}, id="y_above_max"),
+        pytest.param(
+            {**BASE_SHOT, "body_part": "invalid_part"}, id="invalid_body_part"
+        ),
+        pytest.param({**BASE_SHOT, "is_penalty": 2}, id="invalid_is_penalty"),
+        pytest.param({**BASE_SHOT, "is_free_kick": 2}, id="invalid_is_free_kick"),
+        pytest.param(
+            {**BASE_SHOT, "is_penalty": 1, "is_free_kick": 1},
+            id="penalty_and_freekick",
+        ),
+        pytest.param({**BASE_SHOT, "extra_field": "not_allowed"}, id="extra_field"),
+        pytest.param(
+            {k: v for k, v in BASE_SHOT.items() if k != "x"}, id="missing_x_field"
+        ),
+        pytest.param(
+            {k: v for k, v in BASE_SHOT.items() if k != "body_part"},
+            id="missing_body_part_field",
+        ),
+    ],
+)
+def test_predict_validation_error(client: TestClient, payload: dict[str, Any]) -> None:
+    response = client.post("/predict", json=payload)
+    assert response.status_code == 422
+
+
+def test_health_ok(monkeypatch: pytest.MonkeyPatch, fake_predictor: Any) -> None:
+    monkeypatch.setattr(app.state, "predictor", fake_predictor, raising=False)
+    response = TestClient(app).get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+    assert response.json()["model_loaded"] is True
+
+
+def test_health_degraded(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(app.state, "predictor", None, raising=False)
+    response = TestClient(app).get("/health")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "degraded"
+    assert response.json()["model_loaded"] is False
+
+
+def test_predict_service_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(app.state, "predictor", None, raising=False)
+    response = TestClient(app).post("/predict", json=BASE_SHOT)
+
+    assert response.status_code == 503
