@@ -40,12 +40,14 @@ def test_missing_model_file_raises(tmp_path: Path) -> None:
         XGPredictor(missing)
 
 
+@pytest.mark.slow
 def test_loads_model_from_file(model_path: Path) -> None:
     predictor = XGPredictor(model_path)
 
     assert predictor.model_path == model_path
 
 
+@pytest.mark.slow
 def test_predict_proba_missing_feature_raises(model_path: Path) -> None:
     predictor = XGPredictor(model_path)
     features = {
@@ -59,6 +61,7 @@ def test_predict_proba_missing_feature_raises(model_path: Path) -> None:
         predictor.predict_proba(features)
 
 
+@pytest.mark.slow
 @pytest.mark.parametrize("body_part", ["left_foot", "right_foot", "head_body", "other"])
 def test_predict_proba_returns_probability(model_path: Path, body_part: str) -> None:
     predictor = XGPredictor(model_path)
