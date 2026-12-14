@@ -12,8 +12,11 @@
 !/src/**
 !/tests/
 !/tests/**
+!/.pre-commit-config.yaml
 
 # Generated files inside allowed directories.
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+.coverage
+htmlcov/

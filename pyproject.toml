@@ -3,9 +3,7 @@ name = "xg-prediction"
 version = "0.1.0"
 description = "Shot-time expected goals modeling with Wyscout events and temporal CatBoost validation"
 readme = "README.md"
-authors = [
-    { name = "danial639", email = "danialrmkv@gmail.com" }
-]
+authors = [{ name = "danialermekov", email = "danialrmkv@gmail.com" }]
 requires-python = ">=3.13"
 dependencies = [
     "catboost>=1.2.10",
@@ -34,3 +32,27 @@ dev = [
     "pytest-cov>=7.1.0",
     "ruff>=0.17.7",
 ]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["notebooks"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "PT", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+
+[tool.coverage.run]
+source = ["xg_prediction"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
