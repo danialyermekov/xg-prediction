@@ -45,24 +45,27 @@ def test_predict_valid(
 @pytest.mark.parametrize(
     "payload",
     [
-        pytest.param({**BASE_SHOT, "x": -1.0}, id="x_below_min"),
-        pytest.param({**BASE_SHOT, "x": 101.0}, id="x_above_max"),
-        pytest.param({**BASE_SHOT, "y": -1.0}, id="y_below_min"),
-        pytest.param({**BASE_SHOT, "y": 101.0}, id="y_above_max"),
+        pytest.param({"x": -1.0}, id="x_below_min"),
+        pytest.param({"x": 101.0}, id="x_above_max"),
+        pytest.param({"y": -1.0}, id="y_below_min"),
+        pytest.param({"y": 101.0}, id="y_above_max"),
+        pytest.param({"body_part": "invalid_part"}, id="invalid_body_part"),
+        pytest.param({"is_penalty": 2}, id="invalid_is_penalty"),
+        pytest.param({"is_free_kick": 2}, id="invalid_is_free_kick"),
         pytest.param(
-            {**BASE_SHOT, "body_part": "invalid_part"}, id="invalid_body_part"
-        ),
-        pytest.param({**BASE_SHOT, "is_penalty": 2}, id="invalid_is_penalty"),
-        pytest.param({**BASE_SHOT, "is_free_kick": 2}, id="invalid_is_free_kick"),
-        pytest.param(
-            {**BASE_SHOT, "is_penalty": 1, "is_free_kick": 1},
+            {"is_penalty": 1, "is_free_kick": 1},
             id="penalty_and_freekick",
         ),
-        pytest.param({**BASE_SHOT, "extra_field": "not_allowed"}, id="extra_field"),
+        pytest.param({"extra_field": "not_allowed"}, id="extra_field"),
     ],
 )
-def test_predict_validation_error(client: TestClient, payload: dict[str, Any]) -> None:
-    response = client.post("/predict", json=payload)
+def test_predict_validation_error(
+    client: TestClient,
+    payload: dict[str, Any],
+    make_shot: Callable[..., dict[str, Any]],
+) -> None:
+    shot = make_shot(**payload)
+    response = client.post("/predict", json=shot)
     assert response.status_code == 422
 
 
