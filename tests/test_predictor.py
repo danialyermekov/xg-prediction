@@ -44,3 +44,33 @@ def test_loads_model_from_file(model_path: Path) -> None:
     predictor = XGPredictor(model_path)
 
     assert predictor.model_path == model_path
+
+
+def test_predict_proba_missing_feature_raises(model_path: Path) -> None:
+    predictor = XGPredictor(model_path)
+    features = {
+        "y": 50.0,
+        "body_part": "left_foot",
+        "is_penalty": 0,
+        "is_free_kick": 0,
+    }
+
+    with pytest.raises(KeyError):
+        predictor.predict_proba(features)
+
+
+@pytest.mark.parametrize("body_part", ["left_foot", "right_foot", "head_body", "other"])
+def test_predict_proba_returns_probability(model_path: Path, body_part: str) -> None:
+    predictor = XGPredictor(model_path)
+    features = {
+        "x": 85.0,
+        "y": 50.0,
+        "body_part": body_part,
+        "is_penalty": 0,
+        "is_free_kick": 0,
+    }
+
+    proba = predictor.predict_proba(features)
+
+    assert isinstance(proba, float)
+    assert 0.0 <= proba <= 1.0
