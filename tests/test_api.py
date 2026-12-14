@@ -123,3 +123,14 @@ def test_predict_returns_model_output(
 
     assert response.status_code == 200
     assert response.json() == {"xg": model_output}
+
+
+@pytest.mark.usefixtures("client")
+def test_predict_invalid_model_output(spy_predictor: Any) -> None:
+    spy_predictor.value = 1.5
+
+    response = TestClient(app, raise_server_exceptions=False).post(
+        "/predict", json=BASE_SHOT
+    )
+
+    assert response.status_code == 500
