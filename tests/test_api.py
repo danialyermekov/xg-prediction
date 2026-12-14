@@ -101,3 +101,13 @@ def test_predict_passes_features_to_predictor(
     assert response.status_code == 200
     assert len(spy_predictor.calls) == 1
     assert spy_predictor.calls[0] == BASE_SHOT
+
+
+def test_predict_uses_predictor_from_app_state(
+    monkeypatch: pytest.MonkeyPatch, spy_predictor: Any
+) -> None:
+    monkeypatch.setattr(app.state, "predictor", spy_predictor, raising=False)
+    response = TestClient(app).post("/predict", json=BASE_SHOT)
+
+    assert response.status_code == 200
+    assert len(spy_predictor.calls) == 1
