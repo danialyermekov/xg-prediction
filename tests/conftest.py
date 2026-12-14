@@ -7,20 +7,24 @@ from fastapi.testclient import TestClient
 from xg_prediction.api import app, get_predictor
 
 
-class FakePredictor:
+class SpyPredictor:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
     def predict_proba(self, features: dict[str, Any]) -> float:
+        self.calls.append(dict(features))
         return 0.5
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
-    app.dependency_overrides[get_predictor] = lambda: FakePredictor()
+def spy_predictor() -> SpyPredictor:
+    return SpyPredictor()
+
+
+@pytest.fixture
+def client(spy_predictor: SpyPredictor) -> Iterator[TestClient]:
+    app.dependency_overrides[get_predictor] = lambda: spy_predictor
     try:
         yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def fake_predictor() -> FakePredictor:
-    return FakePredictor()

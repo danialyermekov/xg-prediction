@@ -68,8 +68,8 @@ def test_predict_validation_error(client: TestClient, payload: dict[str, Any]) -
     assert response.status_code == 422
 
 
-def test_health_ok(monkeypatch: pytest.MonkeyPatch, fake_predictor: Any) -> None:
-    monkeypatch.setattr(app.state, "predictor", fake_predictor, raising=False)
+def test_health_ok(monkeypatch: pytest.MonkeyPatch, spy_predictor: Any) -> None:
+    monkeypatch.setattr(app.state, "predictor", spy_predictor, raising=False)
     response = TestClient(app).get("/health")
 
     assert response.status_code == 200
@@ -91,3 +91,13 @@ def test_predict_service_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
     response = TestClient(app).post("/predict", json=BASE_SHOT)
 
     assert response.status_code == 503
+
+
+def test_predict_passes_features_to_predictor(
+    client: TestClient, spy_predictor: Any
+) -> None:
+    response = client.post("/predict", json=BASE_SHOT)
+
+    assert response.status_code == 200
+    assert len(spy_predictor.calls) == 1
+    assert spy_predictor.calls[0] == BASE_SHOT
