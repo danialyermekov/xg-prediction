@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 
@@ -18,13 +19,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 def get_predictor(request: Request) -> XGPredictor:
-    predictor = getattr(request.app.state, "predictor", None)
+    predictor: XGPredictor | None = getattr(request.app.state, "predictor", None)
     if predictor is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Predictor not loaded",
         )
     return predictor
+
+
+PredictorDep = Annotated[XGPredictor, Depends(get_predictor)]
 
 
 app = FastAPI(lifespan=lifespan)
@@ -38,8 +42,6 @@ def health(request: Request) -> HealthResponse:
 
 
 @app.post("/predict", response_model=PredictionResponse)
-def predict(
-    shot: ShotFeatures, predictor: XGPredictor = Depends(get_predictor)
-) -> PredictionResponse:
+def predict(shot: ShotFeatures, predictor: PredictorDep) -> PredictionResponse:
     proba = predictor.predict_proba(shot.model_dump())
     return PredictionResponse(xg=proba)

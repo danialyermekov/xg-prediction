@@ -5,6 +5,7 @@ and standard path definitions.
 """
 
 from pathlib import Path
+from typing import Any
 
 # 1. Системные пути
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -30,7 +31,7 @@ BASELINE_CAT_FEATURES: list[str] = [
 ]
 
 # 4. Фиксированные гиперпараметры базового CatBoost
-BASELINE_PARAMS: dict = {
+BASELINE_PARAMS: dict[str, Any] = {
     "iterations": 5000,
     "learning_rate": 0.03,
     "depth": 5,
