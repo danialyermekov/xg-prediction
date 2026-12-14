@@ -27,6 +27,7 @@ build-backend = "uv_build"
 dev = [
     "httpx>=0.29.0",
     "mypy>=2.4.1",
+    "pandas-stubs>=3.1.2.261202",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -45,6 +46,10 @@ ignore = ["RUF001", "RUF002", "RUF003"]
 [tool.mypy]
 python_version = "3.13"
 strict = true
+
+[[tool.mypy.overrides]]
+module = ["catboost.*", "sklearn.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
