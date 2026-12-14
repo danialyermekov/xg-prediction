@@ -54,6 +54,7 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers"]
+markers = ["slow: tests that train a model"]
 
 [tool.coverage.run]
 source = ["xg_prediction"]
