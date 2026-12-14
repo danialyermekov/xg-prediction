@@ -111,3 +111,15 @@ def test_predict_uses_predictor_from_app_state(
 
     assert response.status_code == 200
     assert len(spy_predictor.calls) == 1
+
+
+@pytest.mark.parametrize("model_output", [0.0, 0.37, 1.0])
+def test_predict_returns_model_output(
+    client: TestClient, spy_predictor: Any, model_output: float
+) -> None:
+    spy_predictor.value = model_output
+
+    response = client.post("/predict", json=BASE_SHOT)
+
+    assert response.status_code == 200
+    assert response.json() == {"xg": model_output}

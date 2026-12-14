@@ -8,12 +8,13 @@ from xg_prediction.api import app, get_predictor
 
 
 class SpyPredictor:
-    def __init__(self) -> None:
+    def __init__(self, value: float = 0.5) -> None:
         self.calls: list[dict[str, Any]] = []
+        self.value = value
 
     def predict_proba(self, features: dict[str, Any]) -> float:
         self.calls.append(dict(features))
-        return 0.5
+        return self.value
 
 
 @pytest.fixture
