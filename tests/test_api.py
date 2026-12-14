@@ -6,14 +6,6 @@ from fastapi.testclient import TestClient
 
 from xg_prediction.api import app
 
-BASE_SHOT: dict[str, Any] = {
-    "x": 85.0,
-    "y": 50.0,
-    "body_part": "right_foot",
-    "is_penalty": 0,
-    "is_free_kick": 0,
-}
-
 
 @pytest.mark.parametrize(
     "overrides",
@@ -43,7 +35,7 @@ def test_predict_valid(
 
 
 @pytest.mark.parametrize(
-    "payload",
+    "overrides",
     [
         pytest.param({"x": -1.0}, id="x_below_min"),
         pytest.param({"x": 101.0}, id="x_above_max"),
@@ -61,10 +53,10 @@ def test_predict_valid(
 )
 def test_predict_validation_error(
     client: TestClient,
-    payload: dict[str, Any],
+    overrides: dict[str, Any],
     make_shot: Callable[..., dict[str, Any]],
 ) -> None:
-    shot = make_shot(**payload)
+    shot = make_shot(**overrides)
     response = client.post("/predict", json=shot)
     assert response.status_code == 422
 
@@ -101,28 +93,35 @@ def test_health_degraded(monkeypatch: pytest.MonkeyPatch) -> None:
     assert response.json()["model_loaded"] is False
 
 
-def test_predict_service_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_predict_service_unavailable(
+    monkeypatch: pytest.MonkeyPatch, make_shot: Callable[..., dict[str, Any]]
+) -> None:
     monkeypatch.setattr(app.state, "predictor", None, raising=False)
-    response = TestClient(app).post("/predict", json=BASE_SHOT)
+    shot = make_shot()
+    response = TestClient(app).post("/predict", json=shot)
 
     assert response.status_code == 503
 
 
 def test_predict_passes_features_to_predictor(
-    client: TestClient, spy_predictor: Any
+    client: TestClient, spy_predictor: Any, make_shot: Callable[..., dict[str, Any]]
 ) -> None:
-    response = client.post("/predict", json=BASE_SHOT)
+    shot = make_shot()
+    response = client.post("/predict", json=shot)
 
     assert response.status_code == 200
     assert len(spy_predictor.calls) == 1
-    assert spy_predictor.calls[0] == BASE_SHOT
+    assert spy_predictor.calls[0] == shot
 
 
 def test_predict_uses_predictor_from_app_state(
-    monkeypatch: pytest.MonkeyPatch, spy_predictor: Any
+    monkeypatch: pytest.MonkeyPatch,
+    spy_predictor: Any,
+    make_shot: Callable[..., dict[str, Any]],
 ) -> None:
     monkeypatch.setattr(app.state, "predictor", spy_predictor, raising=False)
-    response = TestClient(app).post("/predict", json=BASE_SHOT)
+    shot = make_shot()
+    response = TestClient(app).post("/predict", json=shot)
 
     assert response.status_code == 200
     assert len(spy_predictor.calls) == 1
@@ -130,22 +129,27 @@ def test_predict_uses_predictor_from_app_state(
 
 @pytest.mark.parametrize("model_output", [0.0, 0.37, 1.0])
 def test_predict_returns_model_output(
-    client: TestClient, spy_predictor: Any, model_output: float
+    client: TestClient,
+    spy_predictor: Any,
+    model_output: float,
+    make_shot: Callable[..., dict[str, Any]],
 ) -> None:
     spy_predictor.value = model_output
-
-    response = client.post("/predict", json=BASE_SHOT)
+    shot = make_shot()
+    response = client.post("/predict", json=shot)
 
     assert response.status_code == 200
     assert response.json() == {"xg": model_output}
 
 
 @pytest.mark.usefixtures("client")
-def test_predict_invalid_model_output(spy_predictor: Any) -> None:
+def test_predict_invalid_model_output(
+    spy_predictor: Any, make_shot: Callable[..., dict[str, Any]]
+) -> None:
     spy_predictor.value = 1.5
-
+    shot = make_shot()
     response = TestClient(app, raise_server_exceptions=False).post(
-        "/predict", json=BASE_SHOT
+        "/predict", json=shot
     )
 
     assert response.status_code == 500
