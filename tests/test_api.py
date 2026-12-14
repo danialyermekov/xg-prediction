@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -27,8 +28,12 @@ BASE_SHOT: dict[str, Any] = {
         pytest.param({"is_penalty": 0, "is_free_kick": 1}, id="freekick_shot"),
     ],
 )
-def test_predict_valid(client: TestClient, overrides: dict[str, Any]) -> None:
-    shot = {**BASE_SHOT, **overrides}
+def test_predict_valid(
+    client: TestClient,
+    overrides: dict[str, Any],
+    make_shot: Callable[..., dict[str, Any]],
+) -> None:
+    shot = make_shot(**overrides)
     response = client.post("/predict", json=shot)
     assert response.status_code == 200
     data = response.json()

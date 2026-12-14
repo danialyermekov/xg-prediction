@@ -1,4 +1,4 @@
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 import pytest
@@ -29,3 +29,18 @@ def client(spy_predictor: SpyPredictor) -> Iterator[TestClient]:
         yield TestClient(app)
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make_shot() -> Callable[..., dict[str, Any]]:
+    def _make(**overrides: Any) -> dict[str, Any]:
+        base = {
+            "x": 85.0,
+            "y": 50.0,
+            "body_part": "right_foot",
+            "is_penalty": 0,
+            "is_free_kick": 0,
+        }
+        return {**base, **overrides}
+
+    return _make
