@@ -49,3 +49,35 @@ def test_evaluate_returns_folds_and_summary(shots_df: pd.DataFrame) -> None:
     assert len(results) == 5
     assert list(results["val_block"].iloc[:3]) == [1.0, 2.0, 3.0]
     assert list(results["fold"].iloc[3:]) == ["=== CV MEAN ===", "=== CV STD ==="]
+
+
+@pytest.mark.parametrize(
+    ("features", "cat_features", "message"),
+    [
+        pytest.param(
+            [*BASELINE_FEATURES, "is_goal"],
+            [],
+            "нельзя использовать",
+            id="target_in_features",
+        ),
+        pytest.param(
+            [*BASELINE_FEATURES, "split"],
+            [],
+            "нельзя использовать",
+            id="split_in_features",
+        ),
+        pytest.param([], [], "непустой список", id="empty_features"),
+        pytest.param(["x", "x"], [], "список уникальных", id="duplicate_features"),
+        pytest.param(
+            ["x", "y"], ["body_part"], "должны входить", id="cat_not_in_features"
+        ),
+    ],
+)
+def test_evaluate_rejects_invalid_features(
+    shots_df: pd.DataFrame,
+    features: list[str],
+    cat_features: list[str],
+    message: str,
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        evaluate_catboost(shots_df, features=features, cat_features=cat_features)
