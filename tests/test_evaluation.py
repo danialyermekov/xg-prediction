@@ -97,6 +97,32 @@ def drop_train_block(df: pd.DataFrame) -> None:
     df.loc[df["time_block"].eq(3), "time_block"] = 2
 
 
+def match_in_train_and_holdout(df: pd.DataFrame) -> None:
+    df.loc[96, "matchId"] = 0
+
+
+def empty_match_date(df: pd.DataFrame) -> None:
+    df.loc[0, "match_date"] = pd.NaT
+
+
+def day_in_two_blocks(df: pd.DataFrame) -> None:
+    df.loc[24, "match_date"] = pd.Timestamp("2018-01-01")
+
+
+def validation_before_train(df: pd.DataFrame) -> None:
+    block_1 = df["time_block"].eq(1)
+    df.loc[block_1, "match_date"] -= pd.Timedelta(days=60)
+
+
+def match_in_two_blocks(df: pd.DataFrame) -> None:
+    df.loc[24, "matchId"] = 0
+
+
+def single_class_in_fold(df: pd.DataFrame) -> None:
+    block_1 = df["time_block"].eq(1)
+    df.loc[block_1, "is_goal"] = 0
+
+
 @pytest.mark.parametrize(
     ("break_data", "message"),
     [
@@ -106,6 +132,32 @@ def drop_train_block(df: pd.DataFrame) -> None:
         ),
         pytest.param(
             drop_train_block, "ровно блоки 0, 1, 2, 3", id="missing_train_block"
+        ),
+        pytest.param(
+            match_in_train_and_holdout,
+            "пересекать train и holdout",
+            id="train_holdout_intercept",
+        ),
+        pytest.param(empty_match_date, "не должна быть пустой", id="empty_match_date"),
+        pytest.param(
+            day_in_two_blocks,
+            "пересекать временные блоки",
+            id="nonunique_day_in_blocks",
+        ),
+        pytest.param(
+            validation_before_train,
+            "обучение должно предшествовать validation",
+            id="validation_first",
+        ),
+        pytest.param(
+            match_in_two_blocks,
+            "пересекать временные блоки",
+            id="match_duplicate",
+        ),
+        pytest.param(
+            single_class_in_fold,
+            "train и validation должны содержать оба класса",
+            id="one_class",
         ),
     ],
 )
