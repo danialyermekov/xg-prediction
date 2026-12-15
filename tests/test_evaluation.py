@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import pandas as pd
 import pytest
 
@@ -81,3 +83,40 @@ def test_evaluate_rejects_invalid_features(
 ) -> None:
     with pytest.raises(ValueError, match=message):
         evaluate_catboost(shots_df, features=features, cat_features=cat_features)
+
+
+def set_invalid_target(df: pd.DataFrame) -> None:
+    df.loc[0, "is_goal"] = 2
+
+
+def duplicate_shot_id(df: pd.DataFrame) -> None:
+    df.loc[1, "id"] = 0
+
+
+def drop_train_block(df: pd.DataFrame) -> None:
+    df.loc[df["time_block"].eq(3), "time_block"] = 2
+
+
+@pytest.mark.parametrize(
+    ("break_data", "message"),
+    [
+        pytest.param(set_invalid_target, "Target должен", id="target_not_binary"),
+        pytest.param(
+            duplicate_shot_id, "должны быть заполнены и уникальны", id="duplicate_id"
+        ),
+        pytest.param(
+            drop_train_block, "ровно блоки 0, 1, 2, 3", id="missing_train_block"
+        ),
+    ],
+)
+def test_evaluate_rejects_invalid_data(
+    shots_df: pd.DataFrame,
+    break_data: Callable[[pd.DataFrame], None],
+    message: str,
+) -> None:
+    break_data(shots_df)
+
+    with pytest.raises(ValueError, match=message):
+        evaluate_catboost(
+            shots_df, features=BASELINE_FEATURES, cat_features=BASELINE_CAT_FEATURES
+        )
