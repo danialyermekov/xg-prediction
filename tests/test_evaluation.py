@@ -1,6 +1,9 @@
 import pandas as pd
 import pytest
 
+from xg_prediction.config import BASELINE_CAT_FEATURES, BASELINE_FEATURES
+from xg_prediction.evaluation import evaluate_catboost
+
 BODY_PARTS = ["left_foot", "right_foot", "head_body", "other"]
 
 
@@ -34,7 +37,15 @@ def shots_df() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def test_shots_df_is_valid(shots_df: pd.DataFrame) -> None:
-    assert len(shots_df) == 120
-    assert shots_df["id"].is_unique
-    assert set(shots_df["time_block"]) == {0, 1, 2, 3, 4}
+@pytest.mark.slow
+def test_evaluate_returns_folds_and_summary(shots_df: pd.DataFrame) -> None:
+    results = evaluate_catboost(
+        shots_df,
+        features=BASELINE_FEATURES,
+        cat_features=BASELINE_CAT_FEATURES,
+        model_params={"iterations": 10},
+    )
+
+    assert len(results) == 5
+    assert list(results["val_block"].iloc[:3]) == [1.0, 2.0, 3.0]
+    assert list(results["fold"].iloc[3:]) == ["=== CV MEAN ===", "=== CV STD ==="]
